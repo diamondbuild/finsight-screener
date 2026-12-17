@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinSight — Oversold Quality Screener · S&amp;P 500</title>
+<style>
+:root{
+  --bg:#121417; --panel:#1a1d21; --panel2:#22262c; --panel3:#2a2f36;
+  --border:#2c3138; --border2:#3a4048;
+  --text:#e8eaed; --label:#c3c7cd; --muted:#8b929c; --faint:#5c636d;
+  --blue:#2e6fe7; --blue-h:#3d7cf0; --green:#22ab5e; --red:#e5484d;
+  --sma20:#e040fb; --sma50:#ff9800; --sma200:#26a69a;
+  --radius:6px;
+  font-size:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:13px; line-height:1.45;
+}
+::selection{background:var(--blue);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--panel3);border-radius:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+a{color:var(--blue);text-decoration:none}
+.hidden{display:none!important}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;gap:18px;
+  background:#0d0f12;border-bottom:1px solid var(--border);
+  padding:0 16px;height:52px;position:sticky;top:0;z-index:50;
+}
+.logo{display:flex;flex-direction:column;justify-content:center;user-select:none;cursor:default}
+.logo .word{font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;letter-spacing:.2px;line-height:1}
+.logo .word b{color:var(--blue-h);font-weight:700}
+.logo .tag{font-size:8.5px;letter-spacing:1.6px;color:var(--muted);margin-top:2px;text-transform:uppercase}
+.search{flex:1;max-width:420px;margin-left:8px}
+.search input{
+  width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);
+  border-radius:var(--radius);padding:7px 12px;font-size:13px;outline:none;
+}
+.search input:focus{border-color:var(--blue)}
+.search input::placeholder{color:var(--faint)}
+.mkt-status{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.red{background:var(--red);box-shadow:0 0 6px rgba(229,72,77,.6)}
+.dot.green{background:var(--green);box-shadow:0 0 6px rgba(34,171,94,.6)}
+
+/* ---------- nav ---------- */
+.nav{
+  display:flex;align-items:stretch;gap:2px;background:var(--panel);
+  border-bottom:1px solid var(--border);padding:0 12px;position:sticky;top:52px;z-index:49;
+}
+.nav-item{
+  padding:9px 14px;font-size:12.5px;color:var(--label);cursor:pointer;
+  border-bottom:2px solid transparent;user-select:none;white-space:nowrap;
+}
+.nav-item:hover{color:var(--text);background:var(--panel2)}
+.nav-item.active{color:#fff;border-bottom-color:var(--blue);font-weight:600}
+.nav-right{margin-left:auto;display:flex;align-items:center;color:var(--faint);font-size:11.5px;white-space:nowrap}
+
+/* ---------- layout ---------- */
+main{max-width:1500px;margin:0 auto;padding:12px 16px 40px}
+.view{animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ---------- summary chips ---------- */
+.summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:7px 12px;display:flex;align-items:baseline;gap:7px;
+}
+.chip .k{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+.chip .v{font-size:15px;font-weight:700}
+.chip .v.green{color:var(--green)} .chip .v.red{color:var(--red)} .chip .v.blue{color:var(--blue-h)}
+
+/* ---------- toolbar ---------- */
+.toolbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:8px 12px;margin-bottom:10px;
+}
+.toolbar label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+select,input[type=text]{
+  background:var(--panel2);border:1px solid var(--border2);color:var(--text);
+  border-radius:4px;padding:5px 8px;font-size:12.5px;outline:none;cursor:pointer;
+}
+select:focus,input[type=text]:focus{border-color:var(--blue)}
+.btn{
+  background:var(--panel2);border:1px solid var(--border2);color:var(--label);
+  border-radius:4px;padding:5px 12px;font-size:12.5px;cursor:pointer;user-select:none;
+}
+.btn:hover{border-color:var(--blue);color:#fff}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-h)}
+.spacer{flex:1}
+
+/* ---------- filter panel ---------- */
+.filterpanel{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 14px;margin-bottom:10px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px;
+}
+.fitem{display:flex;flex-direction:column;gap:4px}
+.fitem label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.fitem select{width:100%}
+.freset{grid-column:1/-1;display:flex;justify-content:flex-end}
+
+/* ---------- chart toolbar ---------- */
+.chartbar{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:7px 12px;margin-bottom:10px;font-size:12px;color:var(--label);
+}
+.chartbar .total{font-weight:700;color:var(--text)}
+.cbx{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+.cbx input{accent-color:var(--blue);cursor:pointer}
+.pills{display:flex;border:1px solid var(--border2);border-radius:4px;overflow:hidden}
+.pill{padding:4px 10px;font-size:11.5px;cursor:pointer;color:var(--muted);background:var(--panel2)}
+.pill+.pill{border-left:1px solid var(--border2)}
+.pill.active{background:var(--blue);color:#fff}
+.pager{display:flex;align-items:center;gap:6px;margin-left:auto}
+.pager button{
+  background:var(--panel2);border:1px solid var(--border2);color:var(--label);
+  width:26px;height:24px;border-radius:4px;cursor:pointer;font-size:12px;line-height:1;
+}
+.pager button:hover:not(:disabled){border-color:var(--blue);color:#fff}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .pos{min-width:52px;text-align:center;font-weight:600}
+
+/* ---------- chart grid ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:9px}
+.tile{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;cursor:pointer;transition:border-color .12s, transform .12s;
+}
+.tile:hover{border-color:var(--border2);transform:translateY(-1px)}
+.tile-head{display:flex;align-items:baseline;gap:7px;padding:7px 9px 2px}
+.tile-sym{font-weight:700;font-size:13.5px;letter-spacing:.2px}
+.tile-date{color:var(--faint);font-size:10.5px}
+.tile-chg{margin-left:auto;font-size:11.5px;font-weight:600;white-space:nowrap}
+.tile-score{font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;border:1px solid var(--border);color:var(--muted)}
+.tile-score.hi{color:var(--green);border-color:var(--green)}
+.tile-score.mid{color:var(--label);border-color:var(--border2)}
+.tile-legend{display:flex;gap:9px;padding:0 9px 3px;font-size:9.5px;color:var(--muted);flex-wrap:wrap}
+.tile-legend .li{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.tile-legend .sw{width:14px;height:0;border-top:2px solid}
+.tile canvas{display:block;width:100%;height:118px}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+
+/* ---------- empty state ---------- */
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty b{color:var(--label);display:block;font-size:15px;margin-bottom:6px}
+
+/* ---------- table view ---------- */
+.tablewrap{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}
+thead th{
+  position:sticky;top:0;background:var(--panel2);color:var(--muted);
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;
+  padding:8px 10px;text-align:right;cursor:pointer;user-select:none;white-space:nowrap;
+  border-bottom:1px solid var(--border2);z-index:2;
+}
+thead th:hover{color:var(--text)}
+thead th.l,td.l{text-align:left}
+tbody td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+td.sym{font-weight:700}
+.badge{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.4px}
+.badge.pass{background:rgba(34,171,94,.15);color:var(--green);border:1px solid rgba(34,171,94,.4)}
+.badge.ov{background:rgba(224,64,251,.12);color:var(--sma20);border:1px solid rgba(224,64,251,.35)}
+.badge.st{background:rgba(38,166,154,.12);color:var(--sma200);border:1px solid rgba(38,166,154,.35)}
+.rangebar{display:inline-block;width:64px;height:6px;background:var(--panel3);border-radius:3px;position:relative;vertical-align:middle}
+.rangebar i{position:absolute;top:-2px;width:3px;height:10px;border-radius:1px;background:var(--blue-h)}
+.sortarrow{font-size:9px;margin-left:3px;color:var(--blue-h)}
+
+/* ---------- market pulse ---------- */
+.pulse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-bottom:16px}
+.idx-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.idx-card .nm{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.idx-card .px{font-size:22px;font-weight:700;margin:2px 0}
+.idx-card .cg{font-size:12.5px;font-weight:600}
+.idx-card canvas{display:block;width:100%;height:44px;margin-top:8px}
+.sect-table{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:auto}
+.sect-table h3{padding:12px 14px 4px;font-size:13px}
+.sect-table .sub{padding:0 14px 10px;color:var(--faint);font-size:11.5px}
+.breadthbar{display:inline-block;width:90px;height:7px;background:var(--panel3);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:7px}
+.breadthbar i{display:block;height:100%;border-radius:4px}
+
+/* ---------- methodology ---------- */
+.method{max-width:860px}
+.method h2{font-size:18px;margin:18px 0 8px}
+.method h2:first-child{margin-top:0}
+.method p{color:var(--label);margin-bottom:10px}
+.method ul{margin:0 0 12px 20px;color:var(--label)}
+.method li{margin-bottom:5px}
+.method .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:14px}
+.method .warn{border-left:3px solid var(--sma50);background:var(--panel);padding:10px 14px;border-radius:0 var(--radius) var(--radius) 0;color:var(--muted);font-size:12px}
+.method .cond{display:flex;gap:8px;align-items:baseline;margin-bottom:4px}
+.method .cond .tick{color:var(--green);font-weight:700}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(5,7,9,.72);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(2px)}
+.modal-panel{
+  background:var(--panel);border:1px solid var(--border2);border-radius:8px;
+  width:min(880px,100%);max-height:92vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.55);
+  animation:pop .16s ease;
+}
+@keyframes pop{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:flex-start;gap:14px;padding:16px 18px 10px;border-bottom:1px solid var(--border)}
+.modal-head .sym{font-size:22px;font-weight:800}
+.modal-head .nm{color:var(--muted);font-size:12px;margin-top:2px}
+.modal-head .pxbox{margin-left:auto;text-align:right}
+.modal-head .px{font-size:22px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 6px;line-height:1}
+.modal-close:hover{color:#fff}
+.modal-body{padding:14px 18px 18px}
+.modal-body canvas{display:block;width:100%;height:340px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius)}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;margin-top:14px}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px}
+.stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px}
+.stat .v{font-size:14px;font-weight:700}
+.stat .s{font-size:10.5px;color:var(--faint);margin-top:1px}
+.verdict{margin-top:14px;background:var(--panel2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px}
+.verdict h4{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:8px}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px}
+.vitem{font-size:12px;display:flex;gap:7px;align-items:baseline}
+.vitem .mk{font-weight:700;width:14px}
+.vitem .mk.yes{color:var(--green)} .vitem .mk.no{color:var(--red)}
+.vgroup{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--faint);margin:8px 0 4px}
+.disclaimer{margin-top:12px;color:var(--faint);font-size:11px}
+.analysis{font-size:12.5px;line-height:1.7;color:var(--label);margin-top:6px}
+.analysis b{color:var(--text);font-weight:600}
+.news{list-style:none;margin:4px 0 0}
+.news li{font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:baseline}
+.news li:last-child{border-bottom:none}
+.news a{color:var(--blue)}
+.news a:hover{color:var(--blue-h);text-decoration:underline}
+.npub{color:var(--faint);font-size:10.5px;white-space:nowrap;margin-left:auto}
+footer{max-width:1500px;margin:0 auto;padding:0 16px 24px;color:var(--faint);font-size:11px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo" title="FinSight">
+    <div class="word">Fin<b>Sight</b></div>
+    <div class="tag">Oversold Quality Screener</div>
+  </div>
+  <div class="search"><input id="q" type="text" placeholder="Search ticker or company…  ( / )" autocomplete="off"></div>
+  <div class="mkt-status" id="mktStatus"></div>
+</header>
+
+<nav class="nav">
+  <div class="nav-item active" data-view="screener">Stock Screener</div>
+  <div class="nav-item" data-view="table">Table</div>
+  <div class="nav-item" data-view="pulse">Market Pulse</div>
+  <div class="nav-item" data-view="method">Methodology</div>
+  <div class="pills" id="uniPills" style="align-self:center;margin-left:10px">
+    <div class="pill active" data-uni="stocks">Stocks</div>
+    <div class="pill" data-uni="etfs">ETFs</div>
+  </div>
+  <div class="nav-right" id="navRight"></div>
+</nav>
+
+<main>
+  <!-- ============ SCREENER (charts) ============ -->
+  <section id="view-screener" class="view">
+    <div class="summary" id="summary"></div>
+
+    <div class="toolbar">
+      <label>Signal</label>
+      <select id="fSignal">
+        <option value="strict" selected>Oversold + Long-term Strong</option>
+        <option value="ov">Oversold only</option>
+        <option value="st">Long-term strong only</option>
+        <option value="all">All S&amp;P 500</option>
+      </select>
+      <label>Order by</label>
+      <select id="fOrder">
+        <option value="score" selected>Score</option>
+        <option value="rsi14">RSI 14</option>
+        <option value="chg_pct">Change %</option>
+        <option value="dist_sma20">vs SMA 20</option>
+        <option value="dist_sma200">vs SMA 200</option>
+        <option value="dd52">Off 52w high</option>
+        <option value="rs_spy">RS vs SPY</option>
+        <option value="ret6m">6-month return</option>
+        <option value="sym">Ticker</option>
+      </select>
+      <button class="btn" id="fDir" title="Toggle sort direction">▼ Desc</button>
+      <input type="text" id="fTickers" placeholder="Tickers (comma-sep)…" style="width:150px">
+      <div class="spacer"></div>
+      <button class="btn" id="fFiltersBtn">☰ Filters</button>
+      <label>Per page</label>
+      <select id="fPageSize">
+        <option>20</option><option selected>30</option><option>50</option><option>100</option>
+      </select>
+    </div>
+
+    <div class="filterpanel hidden" id="filterPanel">
+      <div class="fitem"><label>Sector</label><select id="ffSector"><option value="">Any</option></select></div>
+      <div class="fitem"><label>RSI 14 at or below</label>
+        <select id="ffRsi"><option value="">Any</option><option>40</option><option>38</option><option>35</option><option>30</option><option>25</option></select></div>
+      <div class="fitem"><label>Price vs SMA 20</label>
+        <select id="ffSma20"><option value="">Any</option><option value="below">Below (pulled back)</option><option value="above">Above</option></select></div>
+      <div class="fitem"><label>Price vs SMA 200</label>
+        <select id="ffSma200"><option value="">Any</option><option value="above">Above (uptrend)</option><option value="below">Below</option></select></div>
+      <div class="fitem"><label>SMA 50 vs SMA 200</label>
+        <select id="ffCross"><option value="">Any</option><option value="golden">Golden (50 &gt; 200)</option><option value="death">Death (50 &lt; 200)</option></select></div>
+      <div class="fitem"><label>SMA 200 trend (20d)</label>
+        <select id="ffSlope"><option value="">Any</option><option value="up">Rising</option><option value="down">Falling</option></select></div>
+      <div class="fitem"><label>Max drawdown from 52w high</label>
+        <select id="ffDd"><option value="">Any</option><option value="-10">Worse than −10%</option><option value="-15">Worse than −15%</option><option value="-20">Worse than −20%</option><option value="-25">Worse than −25%</option><option value="-30">Worse than −30%</option></select></div>
+      <div class="fitem"><label>Rel. strength vs SPY (6m) min</label>
+        <select id="ffRs"><option value="">Any</option><option value="0">≥ 0%</option><option value="5">≥ +5%</option><option value="10">≥ +10%</option></select></div>
+      <div class="fitem"><label>Price</label>
+        <select id="ffPrice"><option value="">Any</option><option value="0-20">Under $20</option><option value="20-100">$20 – $100</option><option value="100-500">$100 – $500</option><option value="500-99999">Over $500</option></select></div>
+      <div class="fitem"><label>Score at or above</label>
+        <select id="ffScore"><option value="">Any</option><option value="40">40</option><option value="50">50</option><option value="60">60</option><option value="70">70</option></select></div>
+      <div class="freset"><button class="btn" id="ffReset">Reset filters</button></div>
+    </div>
+
+    <div class="chartbar">
+      <span class="total" id="cbTotal">#1 / 0 Total</span>
+      <label class="cbx"><input type="checkbox" id="cbCandle" checked> Candle</label>
+      <label class="cbx"><input type="checkbox" id="cbTech" checked> Tech. Analysis</label>
+      <div class="pills" id="tfPills">
+        <div class="pill active" data-tf="D">Daily</div>
+        <div class="pill" data-tf="W">Weekly</div>
+        <div class="pill" data-tf="M">Monthly</div>
+      </div>
+      <div class="pager">
+        <button id="pgPrev" title="Previous page">◀</button>
+        <span class="pos" id="pgPos">1 / 1</span>
+        <button id="pgNext" title="Next page">▶</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="gridEmpty"><b>No matches in this universe</b>Loosen the signal mode or reset the filter panel.</div>
+  </section>
+
+  <!-- ============ TABLE ============ -->
+  <section id="view-table" class="view hidden">
+    <div class="toolbar">
+      <label>Signal</label>
+      <select id="tSignal">
+        <option value="strict" selected>Oversold + Long-term Strong</option>
+        <option value="ov">Oversold only</option>
+        <option value="st">Long-term strong only</option>
+        <option value="all">All S&amp;P 500</option>
+      </select>
+      <div class="spacer"></div>
+      <span style="color:var(--faint);font-size:11.5px" id="tCount"></span>
+    </div>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr id="tblHead"></tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ MARKET PULSE ============ -->
+  <section id="view-pulse" class="view hidden">
+    <div class="pulse-grid" id="pulseGrid"></div>
+    <div class="sect-table">
+      <h3>Sector breadth — S&amp;P 500</h3>
+      <div class="sub">Share of constituents above their rising 200-day average, and where the average RSI sits today.</div>
+      <table>
+        <thead><tr>
+          <th class="l">Sector</th><th>Stocks</th><th>Above SMA 200</th><th style="text-align:left">Breadth</th><th>Avg RSI 14</th><th>Passing screener</th>
+        </tr></thead>
+        <tbody id="sectBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ METHODOLOGY ============ -->
+  <section id="view-method" class="view hidden">
+    <div class="method">
+      <h2>The idea</h2>
+      <div class="card">
+        <p><b>Buy the dip in businesses that are still fundamentally in charge of their trend.</b>
+        FinSight scans the entire S&amp;P 500 every day and keeps only the names where the
+        <i>short-term</i> evidence says “oversold right now” while the <i>long-term</i> evidence says
+        “still strong”. Short-term weakness inside a long-term uptrend is where mean-reversion
+        opportunities historically cluster — momentum chases breakouts, this screen looks for pullbacks.</p>
+      </div>
+
+      <h2>Short-term conditions — must ALL be true (oversold)</h2>
+      <div class="card">
+        <div class="cond"><span class="tick">✓</span> RSI(14) ≤ 38 — momentum stretched to the downside</div>
+        <div class="cond"><span class="tick">✓</span> Price below its 20-day simple moving average — genuinely pulled back, not just flat</div>
+        <div class="cond"><span class="tick">✓</span> MACD histogram negative — short-term momentum still pointing down (the dip is real, not over)</div>
+      </div>
+
+      <h2>Long-term conditions — must ALL be true (strong)</h2>
+      <div class="card">
+        <div class="cond"><span class="tick">✓</span> Price above the 200-day SMA — the long-term trend is up</div>
+        <div class="cond"><span class="tick">✓</span> 50-day SMA above the 200-day SMA — golden-cross regime intact</div>
+        <div class="cond"><span class="tick">✓</span> 200-day SMA rising over the last 20 sessions — the trend has acceleration, not just history</div>
+        <div class="cond"><span class="tick">✓</span> No more than 30% below the 52-week high — a pullback, not a broken chart</div>
+        <div class="cond"><span class="tick">✓</span> Stocks: positive trailing P/E at or below 60 — a valuation gate that excludes loss-makers and froth (ETFs are exempt)</div>
+      </div>
+
+      <h2>Score (0–100)</h2>
+      <div class="card">
+        <p>Among the qualifiers, each stock gets a composite score: <b>45%</b> oversold depth
+        (how deeply RSI has pressed downside) plus <b>55%</b> long-term strength
+        (distance above the 200-day, 6-month relative strength vs SPY, position in the 52-week range,
+        and 200-day slope). Higher score = deeper dip inside a stronger trend. Default ordering is by score.</p>
+      </div>
+
+      <h2>Data &amp; refresh</h2>
+      <div class="card">
+        <p>Universe: current S&amp;P 500 constituents (GICS-classified), plus a separate ETF watchlist
+        (toggle Stocks/ETFs in the nav). Prices: daily OHLCV, ~2 years of history per ticker. All indicators
+        (SMA 20/50/200, Wilder RSI-14, MACD 12/26/9, 52-week range, 6-month relative strength) are computed
+        locally from that history; fundamentals (trailing/forward P/E, dividend yield, profit margin, ROE,
+        revenue growth) come from Yahoo quoteSummary. The pipeline is re-run daily; the timestamp in the
+        header shows the latest bar the screen was built from.</p>
+      </div>
+
+      <div class="warn">This site is a technical screening tool, not investment advice. “Oversold” can stay
+      oversold, and a strong long-term trend can break. Position sizing, fundamentals and your own judgment
+      still matter — the screen only tells you where to look.</div>
+    </div>
+  </section>
+</main>
+
+<footer>FinSight · daily technical screen of the S&amp;P 500 + ETF watchlist · data: Yahoo Finance daily bars &amp; quoteSummary · built for personal research, not investment advice.</footer>
+
+<!-- ============ DETAIL MODAL ============ -->
+<div class="modal hidden" id="modal">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <div>
+        <div class="sym" id="mSym"></div>
+        <div class="nm" id="mName"></div>
+      </div>
+      <div class="pxbox">
+        <div class="px" id="mPrice"></div>
+        <div id="mChg" style="font-weight:600"></div>
+      </div>
+      <button class="modal-close" id="mClose" title="Close (Esc)">✕</button>
+    </div>
+    <div class="modal-body">
+      <canvas id="mCanvas"></canvas>
+      <div class="stat-grid" id="mStats"></div>
+      <div class="verdict">
+        <h4>Screener verdict</h4>
+        <div class="vgrid" id="mVerdict"></div>
+      </div>
+      <div class="verdict">
+        <h4>Analysis — pullback vs. long-term outlook</h4>
+        <div class="analysis" id="mAnalysis"></div>
+      </div>
+      <div class="verdict hidden" id="mNewsBox">
+        <h4>Latest news</h4>
+        <ul class="news" id="mNews"></ul>
+      </div>
+      <div class="disclaimer">Technical screen only — not investment advice. Verify fundamentals before buying any dip.</div>
+    </div>
+  </div>
+</div>
+
+<script>window.DATA = __DATA_JSON__;</script>
+<script>
+"use strict";
+/* ============================== helpers ============================== */
+const $ = s => document.querySelector(s);
+const DATA = window.DATA;
+const TK = DATA.tickers;
+const C = {green:"#22ab5e", red:"#e5484d", blue:"#4f8cff", sma20:"#e040fb", sma50:"#ff9800",
+           sma200:"#26a69a", grid:"#262b31", axis:"#8b929c", bg:"#121417", vol:"#3a4048"};
+
+function fmtPrice(p){ if(p==null) return "—";
+  if(p>=1000) return p.toLocaleString("en-US",{maximumFractionDigits:0});
+  if(p>=1) return p.toFixed(2); return p.toFixed(4); }
+function fmtVol(v){ if(v==null) return "—";
+  if(v>=1e9) return (v/1e9).toFixed(2)+"B"; if(v>=1e6) return (v/1e6).toFixed(2)+"M";
+  if(v>=1e3) return (v/1e3).toFixed(1)+"K"; return String(v); }
+function fmtPct(p,sign=true){ if(p==null) return "—";
+  const s=p>0&&sign?"+":""; return s+p.toFixed(2)+"%"; }
+function cls(p){ return p>0?"up":p<0?"down":"flat"; }
+function fmtDate(t){ const s=String(t); const m=+s.slice(4,6), d=+s.slice(6,8);
+  const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return mo[m-1]+" "+d; }
+function fmtDateFull(t){ const s=String(t);
+  return s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8); }
+
+/* ============================== state ============================== */
+const state = {
+  view:"screener", page:1, pageSize:30, universe:"stocks",
+  signal:"strict", order:"score", dir:-1,
+  search:"", tickers:"",
+  filters:{sector:"",rsi:"",sma20:"",sma200:"",cross:"",slope:"",dd:"",rs:"",price:"",score:""},
+  tf:"D", candles:true, tech:true,
+  tOrder:"score", tDir:-1,
+};
+
+/* ============================== filtering ============================== */
+function signalMode(r, mode){
+  if(mode==="strict") return r.passed;
+  if(mode==="ov") return r.pass_oversold;
+  if(mode==="st") return r.pass_strong;
+  return true;
+}
+function baseRows(){ return state.universe==="etfs" ? (DATA.etfs||[]) : TK; }
+function applyFilters(){
+  const f=state.filters, q=state.search.trim().toLowerCase();
+  const tset=state.tickers? state.tickers.split(",").map(s=>s.trim().toUpperCase()).filter(Boolean):null;
+  return baseRows().filter(r=>{
+    if(!signalMode(r,state.signal)) return false;
+    if(tset && !tset.includes(r.sym)) return false;
+    if(q && !(r.sym.toLowerCase().includes(q)||r.name.toLowerCase().includes(q))) return false;
+    if(f.sector && r.sector!==f.sector) return false;
+    if(f.rsi && (r.rsi14==null||r.rsi14>+f.rsi)) return false;
+    if(f.sma20==="below" && !(r.dist_sma20!=null&&r.dist_sma20<0)) return false;
+    if(f.sma20==="above" && !(r.dist_sma20!=null&&r.dist_sma20>0)) return false;
+    if(f.sma200==="above" && !(r.dist_sma200!=null&&r.dist_sma200>0)) return false;
+    if(f.sma200==="below" && !(r.dist_sma200!=null&&r.dist_sma200<0)) return false;
+    if(f.cross==="golden" && !(r.sma50!=null&&r.sma200!=null&&r.sma50>r.sma200)) return false;
+    if(f.cross==="death"  && !(r.sma50!=null&&r.sma200!=null&&r.sma50<r.sma200)) return false;
+    if(f.slope==="up"   && !(r.sma200_slope20!=null&&r.sma200_slope20>0)) return false;
+    if(f.slope==="down" && !(r.sma200_slope20!=null&&r.sma200_slope20<0)) return false;
+    if(f.dd && (r.dd52==null||r.dd52>+parseFloat(f.dd))) return false;
+    if(f.rs && (r.rs_spy==null||r.rs_spy<+f.rs)) return false;
+    if(f.price){ const[a,b]=f.price.split("-").map(Number);
+      if(r.price==null||r.price<a||r.price>=b) return false; }
+    if(f.score && (r.score==null||r.score<+f.score)) return false;
+    return true;
+  });
+}
+function sortRows(rows){
+  const k=state.order, d=state.dir;
+  const val=r=>{ const v=r[k]; return v==null? (k==="sym"?"":(d>0?Infinity:-Infinity)) : v; };
+  return rows.slice().sort((a,b)=>{
+    const va=val(a), vb=val(b);
+    if(typeof va==="string") return d*va.localeCompare(vb);
+    return d*(va-vb) || a.sym.localeCompare(b.sym);
+  });
+}
+
+/* ============================== chart engine ============================== */
+function aggregate(candles, tf){
+  if(tf==="D"){
+    const out=[];
+    for(let i=0;i<candles.t.length;i++)
+      out.push({t:candles.t[i],o:candles.o[i],h:candles.h[i],l:candles.l[i],c:candles.c[i],
+                v:candles.v[i],s20:candles.s20[i],s50:candles.s50[i],s200:candles.s200[i]});
+    return out;
+  }
+  const out=[]; let cur=null, key=null;
+  for(let i=0;i<candles.t.length;i++){
+    const t=String(candles.t[i]);
+    const k= tf==="W"? t.slice(0,6)+weekNum(t) : t.slice(0,6);
+    if(k!==key){ if(cur) out.push(cur);
+      key=k; cur={t:candles.t[i],o:candles.o[i],h:candles.h[i],l:candles.l[i],c:candles.c[i],
+                  v:0,s20:candles.s20[i],s50:candles.s50[i],s200:candles.s200[i]}; }
+    cur.h=Math.max(cur.h??-Infinity,candles.h[i]); cur.l=Math.min(cur.l??Infinity,candles.l[i]);
+    cur.c=candles.c[i]; cur.v+=candles.v[i]; cur.t=candles.t[i];
+    cur.s20=candles.s20[i]; cur.s50=candles.s50[i]; cur.s200=candles.s200[i];
+  }
+  if(cur) out.push(cur);
+  return out;
+}
+function weekNum(t){ const d=new Date(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8));
+  const one=new Date(d.getFullYear(),0,1); return String(Math.ceil(((d-one)/864e5+one.getDay()+1)/7)).padStart(2,"0"); }
+
+function drawChart(canvas, rec, opts){
+  const o=Object.assign({tf:"D",candles:true,tech:true,big:false},opts||{});
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.clientWidth||canvas.parentElement.clientWidth||300;
+  const H=canvas.clientHeight||118;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  const ctx=canvas.getContext("2d"); ctx.scale(dpr,dpr);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+
+  const data=aggregate(rec.candles,o.tf);
+  const n=data.length; if(!n) return;
+  const padR=o.big?58:46, padL=o.big?20:14, padT=6, padB=o.big?26:18;
+  const volH=Math.round(H*(o.big?0.18:0.22)), gap=5;
+  const priceH=H-padT-padB-volH-gap;
+  const colW=(W-padL-padR)/n;
+  const cw=Math.max(1,colW*0.62);
+
+  // price scale (include SMAs when shown)
+  let lo=Infinity, hi=-Infinity;
+  for(const b of data){ lo=Math.min(lo,b.l); hi=Math.max(hi,b.h);
+    if(o.tech){ for(const k of["s20","s50","s200"]) if(b[k]!=null){ lo=Math.min(lo,b[k]); hi=Math.max(hi,b[k]); } } }
+  const pad=(hi-lo)*0.06||1; lo-=pad; hi+=pad;
+  const y=p=>padT+(hi-p)/(hi-lo)*priceH;
+  const x=i=>padL+(i+0.5)*colW;
+
+  // horizontal grid + right axis labels
+  ctx.font=(o.big?"11":"9")+"px -apple-system,Segoe UI,Roboto,Arial";
+  ctx.textBaseline="middle";
+  const ticks=4;
+  for(let i=0;i<=ticks;i++){
+    const p=lo+(hi-lo)*i/ticks, yy=y(p);
+    ctx.strokeStyle=C.grid; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,yy+.5); ctx.lineTo(W-padR,yy+.5); ctx.stroke();
+    ctx.fillStyle=C.axis; ctx.textAlign="left";
+    ctx.fillText(fmtPrice(p), W-padR+5, yy);
+  }
+
+  // time ticks (month boundaries) + labels
+  ctx.textAlign="center"; ctx.fillStyle=C.axis;
+  let lastMonth=null, tickCount=0;
+  const tickXs=[];
+  for(let i=0;i<n;i++){
+    const s=String(data[i].t), m=s.slice(4,6);
+    if(m!==lastMonth){ if(lastMonth!==null) tickXs.push(i); lastMonth=m; }
+  }
+  const maxTicks=o.big?12:(o.tf==="M"?12:8);
+  const step=Math.max(1,Math.ceil(tickXs.length/maxTicks));
+  tickXs.forEach((i,j)=>{ if(j%step) return;
+    const s=String(data[i].t);
+    const mo=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+s.slice(4,6)-1];
+    ctx.strokeStyle=C.grid; ctx.beginPath(); ctx.moveTo(x(i)+.5,padT); ctx.lineTo(x(i)+.5,H-padB); ctx.stroke();
+    ctx.fillStyle=C.axis; ctx.fillText(o.tf==="M"? s.slice(0,4):mo, x(i), H-padB+ (o.big?12:9));
+  });
+
+  // volume pane
+  const vmax=Math.max(...data.map(b=>b.v))||1;
+  const vy=b=>H-padB-(b.v/vmax)*volH;
+  for(let i=0;i<n;i++){
+    const b=data[i];
+    ctx.fillStyle= b.c>=b.o? "rgba(34,171,94,.55)":"rgba(229,72,77,.55)";
+    const top=vy(b);
+    ctx.fillRect(x(i)-cw/2, top, cw, H-padB-top);
+  }
+  ctx.fillStyle=C.axis; ctx.textAlign="left"; ctx.font=(o.big?"10":"8")+"px -apple-system,Segoe UI,Roboto,Arial";
+  ctx.fillText(fmtVol(vmax), W-padR+5, H-padB-volH+4);
+
+  // candles or line
+  if(o.candles){
+    for(let i=0;i<n;i++){
+      const b=data[i], up=b.c>=b.o;
+      const col=up?C.green:C.red;
+      ctx.strokeStyle=col; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(x(i),y(b.h)); ctx.lineTo(x(i),y(b.l)); ctx.stroke();
+      ctx.fillStyle=col;
+      const yo=y(b.o), yc=y(b.c);
+      const top=Math.min(yo,yc), h=Math.max(1,Math.abs(yo-yc));
+      ctx.fillRect(x(i)-cw/2, top, cw, h);
+    }
+  } else {
+    ctx.strokeStyle=C.blue; ctx.lineWidth=o.big?2:1.4;
+    ctx.beginPath();
+    data.forEach((b,i)=>{ i?ctx.lineTo(x(i),y(b.c)):ctx.moveTo(x(i),y(b.c)); });
+    ctx.stroke();
+  }
+
+  // SMAs
+  if(o.tech){
+    const draw=(key,color)=>{ ctx.strokeStyle=color; ctx.lineWidth=o.big?1.8:1.2;
+      ctx.beginPath(); let started=false;
+      data.forEach((b,i)=>{ if(b[key]==null) return;
+        if(!started){ ctx.moveTo(x(i),y(b[key])); started=true; } else ctx.lineTo(x(i),y(b[key])); });
+      ctx.stroke(); };
+    draw("s200",C.sma200); draw("s50",C.sma50); draw("s20",C.sma20);
+  }
+
+  // last price tag
+  const lastC=data[n-1].c, up=lastC>=data[n-2>=0?n-2:0].o;
+  const yy=Math.max(padT+7,Math.min(H-padB-7,y(lastC)));
+  ctx.fillStyle= up?C.green:C.red;
+  ctx.fillRect(W-padR+2, yy-7, padR-4, 14);
+  ctx.fillStyle="#fff"; ctx.textAlign="left"; ctx.font="600 "+(o.big?"11":"9")+"px -apple-system,Segoe UI,Roboto,Arial";
+  ctx.fillText(fmtPrice(lastC), W-padR+6, yy);
+
+  // vertical timeframe label
+  ctx.save(); ctx.translate(8, padT+priceH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle="#5c636d"; ctx.textAlign="center"; ctx.font=(o.big?"10":"8")+"px -apple-system,Segoe UI,Roboto,Arial";
+  ctx.fillText(o.tf==="D"?"DAILY":o.tf==="W"?"WEEKLY":"MONTHLY", 0, 0);
+  ctx.restore();
+}
+
+/* ============================== screener grid ============================== */
+function renderSummary(){
+  const rows=baseRows(), isEtf=state.universe==="etfs";
+  const passed=rows.filter(r=>r.passed).length;
+  const ov=rows.filter(r=>r.pass_oversold).length;
+  const st=rows.filter(r=>r.pass_strong).length;
+  $("#summary").innerHTML=
+    chip("Passing screen",passed,"green")+chip("Oversold now",ov,"")+
+    chip("Long-term strong",st,"")+
+    chip(isEtf?"ETF universe":"S&P 500 universe", isEtf?(DATA.universe_etfs||0):DATA.universe, "blue")+
+    chip("Latest bar",fmtDateFull(DATA.last_bar),"");
+  function chip(k,v,c){ return `<div class="chip"><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`; }
+}
+
+function renderGrid(){
+  const rows=sortRows(applyFilters());
+  const per=state.pageSize;
+  const pages=Math.max(1,Math.ceil(rows.length/per));
+  if(state.page>pages) state.page=pages;
+  const slice=rows.slice((state.page-1)*per, state.page*per);
+
+  $("#cbTotal").textContent=`#${(state.page-1)*per+1} / ${rows.length} Total`;
+  $("#pgPos").textContent=`${state.page} / ${pages}`;
+  $("#pgPrev").disabled=state.page<=1;
+  $("#pgNext").disabled=state.page>=pages;
+  $("#gridEmpty").classList.toggle("hidden",rows.length>0);
+
+  const grid=$("#grid"); grid.innerHTML="";
+  for(const r of slice){
+    const tile=document.createElement("div"); tile.className="tile";
+    const lastT=r.candles.t[r.candles.t.length-1];
+    const chgCls=cls(r.chg_pct);
+    const sc=r.score==null?null:Math.round(r.score);
+    const s20=r.sma20, s50=r.sma50, s200=r.sma200;
+    tile.innerHTML=
+      `<div class="tile-head">
+         <span class="tile-sym">${r.sym}</span>
+         <span class="tile-score ${sc>=45?"hi":sc>=25?"mid":"lo"}" title="Composite score (0-100)">${sc==null?"—":sc}</span>
+         <span class="tile-date">${fmtDate(lastT)}</span>
+         <span class="tile-chg ${chgCls}">${r.chg>=0?"+":""}${r.chg.toFixed(2)} (${fmtPct(r.chg_pct)})</span>
+       </div>
+       <div class="tile-legend">
+         <span class="li"><span class="sw" style="border-color:${C.sma20}"></span>${s20!=null?fmtPrice(s20):"—"}</span>
+         <span class="li"><span class="sw" style="border-color:${C.sma50}"></span>${s50!=null?fmtPrice(s50):"—"}</span>
+         <span class="li"><span class="sw" style="border-color:${C.sma200}"></span>${s200!=null?fmtPrice(s200):"—"}</span>
+       </div>
+       <canvas></canvas>`;
+    tile.addEventListener("click",()=>openModal(r));
+    grid.appendChild(tile);
+    drawChart(tile.querySelector("canvas"), r, {tf:state.tf,candles:state.candles,tech:state.tech});
+  }
+}
+
+/* ============================== table view ============================== */
+const COLS=[
+  {k:"sym",label:"Ticker",l:true},
+  {k:"name",label:"Name",l:true},
+  {k:"sector",label:"Sector",l:true},
+  {k:"price",label:"Price"},
+  {k:"chg_pct",label:"Chg %"},
+  {k:"vol",label:"Volume",fmt:v=>fmtVol(v)},
+  {k:"rsi14",label:"RSI 14",fmt:v=>v==null?"—":v.toFixed(1)},
+  {k:"dist_sma20",label:"vs SMA20",fmt:fmtPct},
+  {k:"dist_sma50",label:"vs SMA50",fmt:fmtPct},
+  {k:"dist_sma200",label:"vs SMA200",fmt:fmtPct},
+  {k:"dd52",label:"Off 52w H",fmt:fmtPct},
+  {k:"pos52",label:"52w Range",raw:true},
+  {k:"ret6m",label:"6M Ret",fmt:fmtPct},
+  {k:"rs_spy",label:"RS vs SPY",fmt:fmtPct},
+  {k:"pe",label:"P/E",fmt:v=>v==null?"—":v.toFixed(1)},
+  {k:"div_yield",label:"Div Yield",fmt:v=>v==null?"—":v.toFixed(2)+"%"},
+  {k:"score",label:"Score"},
+  {k:"sig",label:"Signal",raw:true},
+];
+function renderTable(){
+  const rows=sortRowsTable(applyFilters());
+  $("#tCount").textContent=rows.length+" results";
+  const head=$("#tblHead"); head.innerHTML="";
+  for(const c of COLS){
+    const th=document.createElement("th");
+    if(c.l) th.className="l";
+    th.innerHTML=c.label+(state.tOrder===c.k?`<span class="sortarrow">${state.tDir>0?"▲":"▼"}</span>`:"");
+    th.onclick=()=>{ if(state.tOrder===c.k) state.tDir*=-1; else {state.tOrder=c.k; state.tDir=c.l?1:-1;} renderTable(); };
+    head.appendChild(th);
+  }
+  const body=$("#tblBody"); body.innerHTML="";
+  for(const r of rows){
+    const tr=document.createElement("tr");
+    let html="";
+    for(const c of COLS){
+      if(c.k==="sig"){
+        const b=r.passed?`<span class="badge pass">PASS</span>`:
+          r.pass_oversold?`<span class="badge ov">OVERSOLD</span>`:
+          r.pass_strong?`<span class="badge st">STRONG</span>`:`<span style="color:var(--faint)">—</span>`;
+        html+=`<td>${b}</td>`; continue;
+      }
+      if(c.k==="pos52"){
+        const p=r.pos52==null?0:Math.round(r.pos52*100);
+        html+=`<td><span class="rangebar"><i style="left:calc(${p}% - 1px)"></i></span> ${p}%</td>`; continue;
+      }
+      let v=r[c.k];
+      if(c.k==="chg_pct") html+=`<td class="${cls(v)}">${fmtPct(v)}</td>`;
+      else if(c.k==="score") html+=`<td style="font-weight:700">${v==null?"—":v.toFixed(1)}</td>`;
+      else if(c.k==="price") html+=`<td>${fmtPrice(v)}</td>`;
+      else if(["dist_sma20","dist_sma50","dist_sma200","dd52","ret6m","rs_spy"].includes(c.k))
+        html+=`<td class="${cls(v)}">${c.fmt(v)}</td>`;
+      else{
+        const clsAttr=c.l?' class="l"':'';
+        const symStyle=(c.l&&c.k==="sym")?' style="font-weight:700"':'';
+        html+=`<td${clsAttr}${symStyle}>${v==null?"—":(c.fmt?c.fmt(v):v)}</td>`;
+      }
+    }
+    tr.innerHTML=html;
+    tr.onclick=()=>openModal(r);
+    body.appendChild(tr);
+  }
+}
+function sortRowsTable(rows){
+  const k=state.tOrder, d=state.tDir;
+  const col=COLS.find(c=>c.k===k)||COLS[0];
+  const val=r=>{ let v=col.raw? (k==="pos52"?r.pos52:0) : r[k];
+    if(v==null) return d>0?Infinity:-Infinity; return v; };
+  return rows.slice().sort((a,b)=>{
+    const va=val(a), vb=val(b);
+    if(typeof va==="string") return d*va.localeCompare(vb);
+    return d*(va-vb)||(a.sym<b.sym?-1:1);
+  });
+}
+
+/* ============================== market pulse ============================== */
+function renderPulse(){
+  const g=$("#pulseGrid"); g.innerHTML="";
+  for(const[key,m]of Object.entries(DATA.market||{})){
+    const card=document.createElement("div"); card.className="idx-card";
+    card.innerHTML=`<div class="nm">${m.name}</div>
+      <div class="px">${fmtPrice(m.price)}</div>
+      <div class="cg ${cls(m.chg_pct)}">${m.chg>=0?"+":""}${m.chg.toFixed(2)} (${fmtPct(m.chg_pct)})</div>
+      <canvas></canvas>`;
+    g.appendChild(card);
+    const cv=card.querySelector("canvas");
+    const dpr=window.devicePixelRatio||1;
+    const W=cv.clientWidth||240,H=44;
+    cv.width=W*dpr;cv.height=H*dpr;
+    const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+    const closes=m.closes,lo=Math.min(...closes),hi=Math.max(...closes);
+    const col=m.chg_pct>=0?C.green:C.red;
+    ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();
+    closes.forEach((p,i)=>{ const xx=i/(closes.length-1)*W, yy=H-4-(p-lo)/((hi-lo)||1)*(H-8);
+      i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy); });
+    ctx.stroke();
+  }
+  // sector breadth
+  const bySector={};
+  for(const r of TK){
+    const s=bySector[r.sector]||(bySector[r.sector]={n:0,above:0,rsiSum:0,rsiN:0,pass:0});
+    s.n++;
+    if(r.dist_sma200!=null&&r.dist_sma200>0) s.above++;
+    if(r.rsi14!=null){s.rsiSum+=r.rsi14;s.rsiN++;}
+    if(r.passed) s.pass++;
+  }
+  const body=$("#sectBody"); body.innerHTML="";
+  Object.entries(bySector).sort((a,b)=>b[1].n-a[1].n).forEach(([name,s])=>{
+    const pct=Math.round(s.above/s.n*100);
+    const avgR=s.rsiN?(s.rsiSum/s.rsiN).toFixed(1):"—";
+    const col=pct>=60?C.green:pct>=40?C.sma50:C.red;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="l" style="font-weight:600">${name}</td><td>${s.n}</td>
+      <td>${s.above} / ${s.n}</td>
+      <td style="text-align:left"><span class="breadthbar"><i style="width:${pct}%;background:${col}"></i></span>${pct}%</td>
+      <td>${avgR}</td><td style="color:${s.pass?"var(--green)":"var(--faint)"};font-weight:${s.pass?700:400}">${s.pass||"—"}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+/* ============================== modal ============================== */
+let modalRec=null;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtAge(ts){
+  const s=Date.now()/1000-ts;
+  if(!(s>0))return "";
+  if(s<3600)return "now";
+  if(s<172800)return Math.floor(s/3600)+"h ago";
+  const d=Math.floor(s/86400);
+  return d<30?d+"d ago":Math.floor(d/30)+"mo ago";
+}
+function buildAnalysis(r){
+  const parts=[];
+  if(r.dd52!=null){
+    const depth=Math.abs(r.dd52);
+    const word=depth>=20?"deep":depth>=10?"meaningful":depth>=5?"moderate":"shallow";
+    let s=`<b>${esc(r.sym)}</b> sits ${depth.toFixed(2)}% below its 52-week high — a ${word} pullback`;
+    if(r.rsi14!=null)s+=r.rsi14<=38?`, RSI 14 at ${r.rsi14.toFixed(1)} (oversold)`:`, RSI 14 at ${r.rsi14.toFixed(1)} (not oversold)`;
+    if(r.dist_sma20!=null)s+=r.dist_sma20<0?`, and price is ${Math.abs(r.dist_sma20).toFixed(2)}% below its 20-day average`:", and price holds above its 20-day average";
+    parts.push(s+".");
+  }
+  const lt=[];
+  if(r.dist_sma200!=null)lt.push(`price ${r.dist_sma200>=0?"above":"below"} the 200-day average (${fmtPct(r.dist_sma200)})`);
+  if(r.sma200_slope20!=null)lt.push(`200-day slope ${fmtPct(r.sma200_slope20)}/20d — ${r.sma200_slope20>0?"rising":"falling"}`);
+  if(r.sma50!=null&&r.sma200!=null)lt.push(r.sma50>r.sma200?"golden-cross regime (50 &gt; 200)":"50 below 200 — no golden cross");
+  if(r.ret12m!=null)lt.push(`12-month return ${fmtPct(r.ret12m)}`+(r.rs_spy!=null?`, ${fmtPct(r.rs_spy)} vs SPY`:""));
+  if(lt.length)parts.push("Long-term outlook: "+lt.join("; ")+".");
+  if(!r.is_etf){
+    const f=[];
+    if(r.pe!=null)f.push(`P/E ${r.pe.toFixed(1)}`+(r.fpe!=null?` (fwd ${r.fpe.toFixed(1)})`:""));
+    if(r.margin!=null)f.push(`profit margin ${r.margin.toFixed(1)}%`);
+    if(r.roe!=null)f.push(`ROE ${r.roe.toFixed(1)}%`);
+    if(r.rev_growth!=null)f.push(`revenue growth ${fmtPct(r.rev_growth)}`);
+    if(r.div_yield!=null&&r.div_yield>0)f.push(`dividend ${r.div_yield.toFixed(2)}%`);
+    if(f.length)parts.push("Fundamentals: "+f.join(", ")+".");
+  }
+  if(r.pass_oversold&&r.pass_strong)
+    parts.push(`<b>Net read:</b> a pullback inside an established uptrend — short-term momentum is washed out while the long-term trend and valuation gate still pass. Classic "buy the dip within strength" setup on this screen.`);
+  else if(r.pass_strong_tech&&!r.pass_oversold)
+    parts.push(`<b>Net read:</b> long-term structure is strong, but the short-term oversold conditions have not triggered — no confirmed dip entry yet.`);
+  else if(r.pass_strong_tech&&!r.pass_fund)
+    parts.push(`<b>Net read:</b> technically strong long term, but it fails the valuation gate (P/E) — verify why earnings or the multiple look stretched before treating a dip as opportunity.`);
+  else if(r.pass_oversold)
+    parts.push(`<b>Net read:</b> short-term oversold, but long-term trend checks are failing — this pullback may be more than noise; wait for trend confirmation.`);
+  else
+    parts.push(`<b>Net read:</b> neither condition is met — no established uptrend to buy a dip into, and no confirmed oversold signal.`);
+  return parts.join(" ");
+}
+function openModal(r){
+  modalRec=r;
+  $("#mSym").textContent=r.sym;
+  $("#mName").textContent=r.name+" · "+r.sector+(r.subind?" — "+r.subind:"")+(r.is_etf?" · ETF":"");
+  $("#mPrice").textContent="$"+fmtPrice(r.price);
+  const cg=$("#mChg");
+  cg.textContent=(r.chg>=0?"+":"")+r.chg.toFixed(2)+" ("+fmtPct(r.chg_pct)+") today";
+  cg.className=cls(r.chg_pct);
+  drawModalChart();
+  // stats
+  const st=$("#mStats"); st.innerHTML="";
+  const items=[
+    ["RSI 14", r.rsi14==null?"—":r.rsi14.toFixed(1), r.rsi14==null?"":(r.rsi14<=30?"deeply oversold":r.rsi14<=38?"oversold":r.rsi14>=60?"overbought":"neutral"), r.rsi14!=null&&r.rsi14<=38?"down":""],
+    ["MACD hist", r.macd_hist==null?"—":r.macd_hist.toFixed(2), "signal "+(r.macd_sig==null?"—":r.macd_sig.toFixed(2)), r.macd_hist<0?"down":"up"],
+    ["vs SMA 20", fmtPct(r.dist_sma20), "SMA20 "+fmtPrice(r.sma20), r.dist_sma20<0?"down":"up"],
+    ["vs SMA 50", fmtPct(r.dist_sma50), "SMA50 "+fmtPrice(r.sma50), r.dist_sma50<0?"down":"up"],
+    ["vs SMA 200", fmtPct(r.dist_sma200), "SMA200 "+fmtPrice(r.sma200), r.dist_sma200>0?"up":"down"],
+    ["SMA 200 slope", r.sma200_slope20==null?"—":fmtPct(r.sma200_slope20)+" / 20d", "long-term trend", r.sma200_slope20>0?"up":"down"],
+    ["52w high / low", fmtPrice(r.high52)+" / "+fmtPrice(r.low52), "position "+(r.pos52==null?"—":Math.round(r.pos52*100)+"% of range"), ""],
+    ["Off 52w high", fmtPct(r.dd52), "", r.dd52>-10?"up":""],
+    ["6-month return", fmtPct(r.ret6m), "", r.ret6m>0?"up":"down"],
+    ["12-month return", fmtPct(r.ret12m), "", r.ret12m>0?"up":"down"],
+    ["RS vs SPY (6m)", fmtPct(r.rs_spy), "relative strength", r.rs_spy>0?"up":"down"],
+  ];
+  if(!r.is_etf){
+    const pemax=(DATA.thresholds&&DATA.thresholds.pe_max)||60;
+    items.push(
+      ["P/E (ttm)", r.pe==null?"—":r.pe.toFixed(1), r.fpe==null?"":"fwd "+r.fpe.toFixed(1), r.pe!=null&&r.pe>0&&r.pe<=pemax?"up":"down"],
+      ["Div yield", r.div_yield==null?"—":r.div_yield.toFixed(2)+"%", "", ""],
+      ["Profit margin", r.margin==null?"—":r.margin.toFixed(1)+"%", "", ""],
+      ["ROE", r.roe==null?"—":r.roe.toFixed(1)+"%", "", r.roe!=null&&r.roe>15?"up":""],
+      ["Revenue growth", r.rev_growth==null?"—":fmtPct(r.rev_growth), "", r.rev_growth>0?"up":"down"],
+    );
+  }
+  items.push(["Score", r.score==null?"—":r.score.toFixed(1), "0–100 composite", ""]);
+  for(const[k,v,s,c]of items){
+    const d=document.createElement("div"); d.className="stat";
+    d.innerHTML=`<div class="k">${k}</div><div class="v ${c}">${v}</div>${s?`<div class="s">${s}</div>`:""}`;
+    st.appendChild(d);
+  }
+  // verdict checklist
+  const yes=b=>b?`<span class="mk yes">✓</span>`:`<span class="mk no">✗</span>`;
+  $("#mVerdict").innerHTML=
+    `<div class="vgroup" style="grid-column:1/-1">Short-term — oversold (all required)</div>`+
+    vitem(yes(r.rsi14!=null&&r.rsi14<=38),`RSI 14 = ${r.rsi14==null?"—":r.rsi14.toFixed(1)} (need ≤ 38)`)+
+    vitem(yes(r.dist_sma20!=null&&r.dist_sma20<0),`Price below SMA 20 (${fmtPct(r.dist_sma20)})`)+
+    vitem(yes(r.macd_hist!=null&&r.macd_hist<0),`MACD histogram ${r.macd_hist==null?"—":r.macd_hist.toFixed(2)} (need &lt; 0)`)+
+    `<div class="vgroup" style="grid-column:1/-1">Long-term — strong (all required)</div>`+
+    vitem(yes(r.dist_sma200!=null&&r.dist_sma200>0),`Price above SMA 200 (${fmtPct(r.dist_sma200)})`)+
+    vitem(yes(r.sma50!=null&&r.sma200!=null&&r.sma50>r.sma200),`SMA 50 &gt; SMA 200 (golden-cross regime)`)+
+    vitem(yes(r.sma200_slope20!=null&&r.sma200_slope20>0),`SMA 200 rising (${fmtPct(r.sma200_slope20)} over 20d)`)+
+    vitem(yes(r.dd52!=null&&r.dd52>=-30),`Within 30% of 52w high (${fmtPct(r.dd52)})`)+
+    (r.is_etf?"":
+      `<div class="vgroup" style="grid-column:1/-1">Fundamentals — valuation gate (stocks only)</div>`+
+      vitem(yes(r.pe!=null&&r.pe>0&&r.pe<=((DATA.thresholds&&DATA.thresholds.pe_max)||60)),
+            `P/E = ${r.pe==null?"—":r.pe.toFixed(1)} (need 0 &lt; P/E ≤ ${((DATA.thresholds&&DATA.thresholds.pe_max)||60)})`));
+  function vitem(mk,txt){ return `<div class="vitem">${mk}<span>${txt}</span></div>`; }
+  // analysis narrative + latest news
+  $("#mAnalysis").innerHTML=buildAnalysis(r);
+  const nbox=$("#mNewsBox"), nlist=$("#mNews");
+  const news=(Array.isArray(r.news)?r.news:[]).filter(n=>n&&n.title);
+  if(news.length){
+    nbox.classList.remove("hidden");
+    nlist.innerHTML=news.map(n=>`<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><span class="npub">${esc(n.pub)}${n.ts?" · "+fmtAge(n.ts):""}</span></li>`).join("");
+  }else{
+    nbox.classList.add("hidden");
+    nlist.innerHTML="";
+  }
+  $("#modal").classList.remove("hidden");
+  document.body.style.overflow="hidden";
+}
+function drawModalChart(){
+  requestAnimationFrame(()=>{ if(modalRec) drawChart($("#mCanvas"),modalRec,{tf:state.tf,candles:state.candles,tech:state.tech,big:true}); });
+}
+function closeModal(){ $("#modal").classList.add("hidden"); modalRec=null; document.body.style.overflow=""; }
+
+/* ============================== view switching ============================== */
+function switchView(v){
+  state.view=v;
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===v));
+  ["screener","table","pulse","method"].forEach(x=>$("#view-"+x).classList.toggle("hidden",x!==v));
+  if(v==="table") renderTable();
+  if(v==="pulse") renderPulse();
+}
+document.querySelectorAll(".nav-item").forEach(n=>n.addEventListener("click",()=>switchView(n.dataset.view)));
+
+/* ============================== events ============================== */
+$("#q").addEventListener("input",e=>{ state.search=e.target.value; state.page=1; refresh(); });
+$("#fSignal").addEventListener("change",e=>{ state.signal=e.target.value; state.page=1; refresh(); });
+$("#tSignal").addEventListener("change",e=>{ state.signal=e.target.value; renderTable(); });
+$("#fOrder").addEventListener("change",e=>{ state.order=e.target.value; state.page=1; refresh(); });
+$("#fDir").addEventListener("click",e=>{ state.dir*=-1; e.target.textContent=state.dir>0?"▲ Asc":"▼ Desc"; refresh(); });
+$("#fTickers").addEventListener("input",e=>{ state.tickers=e.target.value; state.page=1; refresh(); });
+$("#fPageSize").addEventListener("change",e=>{ state.pageSize=+e.target.value; state.page=1; refresh(); });
+$("#fFiltersBtn").addEventListener("click",()=>$("#filterPanel").classList.toggle("hidden"));
+const FF={ffSector:"sector",ffRsi:"rsi",ffSma20:"sma20",ffSma200:"sma200",ffCross:"cross",
+          ffSlope:"slope",ffDd:"dd",ffRs:"rs",ffPrice:"price",ffScore:"score"};
+for(const[id,key]of Object.entries(FF)){
+  const el=$("#"+id);
+  el.addEventListener("change",e=>{ state.filters[key]=e.target.value; state.page=1; refresh(); });
+}
+$("#ffReset").addEventListener("click",()=>{
+  for(const[id,key]of Object.entries(FF)){ state.filters[key]=""; $("#"+id).value=""; }
+  state.page=1; refresh();
+});
+$("#cbCandle").addEventListener("change",e=>{ state.candles=e.target.checked; refresh(); drawModalChart(); });
+$("#cbTech").addEventListener("change",e=>{ state.tech=e.target.checked; refresh(); drawModalChart(); });
+document.querySelectorAll("#tfPills .pill").forEach(p=>p.addEventListener("click",()=>{
+  document.querySelectorAll("#tfPills .pill").forEach(x=>x.classList.remove("active"));
+  p.classList.add("active"); state.tf=p.dataset.tf; refresh(); drawModalChart();
+}));
+function rebuildSectorOptions(){
+  const rows=baseRows();
+  const sectors=[...new Set(rows.map(r=>r.sector))].sort();
+  const sel=$("#ffSector"), cur=sel.value;
+  sel.innerHTML='<option value="">Any</option>';
+  for(const s of sectors){ const o=document.createElement("option"); o.value=s; o.textContent=s; sel.appendChild(o); }
+  if(sectors.includes(cur)) sel.value=cur; else { state.filters.sector=""; sel.value=""; }
+}
+document.querySelectorAll("#uniPills .pill").forEach(p=>p.addEventListener("click",()=>{
+  if(p.dataset.uni===state.universe) return;
+  document.querySelectorAll("#uniPills .pill").forEach(x=>x.classList.remove("active"));
+  p.classList.add("active");
+  state.universe=p.dataset.uni; state.page=1;
+  rebuildSectorOptions();
+  const lbl=state.universe==="etfs"?"All ETFs":"All S&P 500";
+  for(const id of ["fSignal","tSignal"]){ const o=$("#"+id).querySelector('option[value="all"]'); if(o) o.textContent=lbl; }
+  renderSummary(); refresh();
+}));
+$("#pgPrev").addEventListener("click",()=>{ if(state.page>1){state.page--;refresh();} });
+$("#pgNext").addEventListener("click",()=>{ state.page++;refresh(); });
+$("#mClose").addEventListener("click",closeModal);
+$("#modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeModal(); });
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") closeModal();
+  if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){ e.preventDefault(); $("#q").focus(); }
+  if(!$("#modal").classList.contains("hidden")) return;
+  if(state.view!=="screener") return;
+  if(e.key==="ArrowLeft"&&state.page>1){state.page--;refresh();}
+  if(e.key==="ArrowRight"){state.page++;refresh();}
+});
+let rsT; window.addEventListener("resize",()=>{ clearTimeout(rsT); rsT=setTimeout(refresh,150); });
+
+function refresh(){
+  if(state.view==="screener") renderGrid();
+  if(state.view==="table") renderTable();
+}
+
+/* ============================== init ============================== */
+(function init(){
+  // sector dropdown (rebuilt when switching stock/ETF universe)
+  rebuildSectorOptions();
+  // header status
+  const spy=DATA.market&&DATA.market.SPY;
+  $("#mktStatus").innerHTML=
+    `<span class="dot ${spy&&spy.chg_pct>=0?"green":"red"}"></span>`+
+    `<span>Daily bars through <b style="color:var(--label)">${fmtDateFull(DATA.last_bar)}</b></span>`+
+    (spy?` · SPY <span class="${cls(spy.chg_pct)}">${fmtPct(spy.chg_pct)}</span>`:"");
+  $("#navRight").textContent=`S&P 500 · ${DATA.universe} stocks · ${DATA.universe_etfs||0} ETFs · built ${DATA.generated}`;
+  renderSummary();
+  renderGrid();
+})();
+</script>
+</body>
+</html>

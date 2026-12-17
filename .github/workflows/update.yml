@@ -1,0 +1,52 @@
+name: Update screener data
+
+on:
+  schedule:
+    # Weekdays ~17:30 US/Eastern (22:30 UTC in winter, 21:30 UTC in summer would be
+    # ideal but a single cron is simpler; 22:30 UTC = 18:30 EDT / 17:30 EST,
+    # comfortably after the 16:00 ET market close).
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch market data (charts, fundamentals, news)
+        run: python fetch_data.py --workers 8
+
+      - name: Build single-file site
+        run: python build_site.py
+
+      - name: Stage artifact
+        run: |
+          mkdir _site
+          cp index.html _site/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

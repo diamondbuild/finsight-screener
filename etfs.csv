@@ -1,0 +1,66 @@
+Symbol,Name,Category
+VOO,Vanguard S&P 500 ETF,US Core
+SPY,SPDR S&P 500 ETF Trust,US Core
+IVV,iShares Core S&P 500 ETF,US Core
+SPLG,SPDR Portfolio S&P 500 ETF,US Core
+VTI,Vanguard Total Stock Market ETF,US Core
+ITOT,iShares Core S&P Total US Stock Market,US Core
+SCHB,Schwab US Broad Market ETF,US Core
+VT,Vanguard Total World Stock ETF,Global Core
+QQQ,Invesco QQQ Trust (Nasdaq 100),US Growth
+QQQM,Invesco Nasdaq 100 ETF,US Growth
+ONEQ,Fidelity Nasdaq Composite Index ETF,US Growth
+SCHG,Schwab U.S. Large-Cap Growth ETF,US Growth
+VUG,Vanguard Growth ETF,US Growth
+IVW,iShares Core Growth ETF,US Growth
+MTUM,iShares MSCI USA Momentum Factor ETF,US Factor
+QUAL,iShares MSCI USA Quality Factor ETF,US Factor
+USMV,iShares MSCI USA Min Volatility Factor ETF,US Factor
+JSMD,Janus Henderson Small/Mid Cap Growth ETF,US Factor
+SCHD,Schwab US Dividend Equity ETF,US Income
+VYM,Vanguard High Dividend Yield ETF,US Income
+HDV,iShares Core High Dividend ETF,US Income
+DGRO,iShares Core Dividend Growth ETF,US Income
+VIG,Vanguard Dividend Appreciation ETF,US Income
+SPYD,SPDR Portfolio S&P 500 High Dividend ETF,US Income
+DVY,iShares Select Dividend ETF,US Income
+JEPI,JPMorgan Equity Premium Income ETF,US Income
+JEPQ,JPMorgan Nasdaq Equity Premium Income ETF,US Income
+XLK,Technology Select Sector SPDR Fund,US Sector
+XLF,Financial Select Sector SPDR Fund,US Sector
+XLV,Health Care Select Sector SPDR Fund,US Sector
+XLE,Energy Select Sector SPDR Fund,US Sector
+XLI,Industrial Select Sector SPDR Fund,US Sector
+XLY,Consumer Discretionary Select Sector SPDR,US Sector
+XLP,Consumer Staples Select Sector SPDR Fund,US Sector
+XLU,Utilities Select Sector SPDR Fund,US Sector
+XLB,Materials Select Sector SPDR Fund,US Sector
+XLC,Communication Services Select Sector SPDR,US Sector
+XLRE,Real Estate Select Sector SPDR Fund,US Sector
+SMH,VanEck Semiconductor ETF,US Theme
+SOXX,iShares Semiconductor ETF,US Theme
+IGV,iShares Expanded Tech-Software ETF,US Theme
+XBI,SPDR S&P Biotech ETF,US Theme
+ARKK,ARK Innovation ETF,US Theme
+KRE,SPDR S&P Regional Banking ETF,US Theme
+VXUS,Vanguard Total International Stock ETF,International
+VEA,Vanguard FTSE Developed Markets ETF,International
+VWO,Vanguard FTSE Emerging Markets ETF,International
+IEFA,iShares Core MSCI EAFE ETF,International
+IEMG,iShares Core MSCI Emerging Markets ETF,International
+SCHF,Schwab International Equity ETF,International
+INDY,iShares India 50 ETF,International
+EWJ,iShares MSCI Japan ETF,International
+FXI,iShares China Large-Cap ETF,International
+BND,Vanguard Total Bond Market ETF,Bonds
+AGG,iShares Core US Aggregate Bond ETF,Bonds
+TLT,iShares 20+ Year Treasury Bond ETF,Bonds
+IEF,iShares 7-10 Year Treasury Bond ETF,Bonds
+SHY,iShares 1-3 Year Treasury Bond ETF,Bonds
+JNK,SPDR Bloomberg High Yield Bond ETF,Bonds
+MUB,iShares National Muni Bond ETF,Bonds
+SGOV,iShares 0-3 Month Treasury Bond ETF,Bonds
+GLD,SPDR Gold Shares,Real Assets
+SLV,iShares Silver Trust,Real Assets
+GDX,VanEck Gold Miners ETF,Real Assets
+VNQ,Vanguard Real Estate ETF,Real Assets
