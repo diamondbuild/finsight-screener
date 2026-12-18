@@ -5,9 +5,9 @@ on:
     # Intraday: every 15 min during US market hours. 13:00-21:45 UTC covers
     # 9:30-16:00 ET year-round across both DST regimes. Charts are refetched
     # fresh (--live); fundamentals/news ride an actions/cache keyed by ET date.
-    - cron: "*/15 13-21 * * 1-5"
-    # Daily close: 22:30 UTC = 18:30 EDT / 17:30 EST, after the 16:00 ET close.
-    - cron: "30 22 * * 1-5"
+    - cron: "7,22,37,52 13-21 * * 1-5"
+    # Daily close: 22:41 UTC = 18:41 EDT / 17:41 EST, after the 16:00 ET close.
+    - cron: "41 22 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
