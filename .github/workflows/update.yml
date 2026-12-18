@@ -70,3 +70,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+# NOTE: schedule re-registration probe 2026-12-18 (missed 13:00-15:00Z slots)
