@@ -2,9 +2,11 @@ name: Update screener data
 
 on:
   schedule:
-    # Weekdays ~17:30 US/Eastern (22:30 UTC in winter, 21:30 UTC in summer would be
-    # ideal but a single cron is simpler; 22:30 UTC = 18:30 EDT / 17:30 EST,
-    # comfortably after the 16:00 ET market close).
+    # Intraday: every 15 min during US market hours. 13:00-21:45 UTC covers
+    # 9:30-16:00 ET year-round across both DST regimes. Charts are refetched
+    # fresh (--live); fundamentals/news ride an actions/cache keyed by ET date.
+    - cron: "*/15 13-21 * * 1-5"
+    # Daily close: 22:30 UTC = 18:30 EDT / 17:30 EST, after the 16:00 ET close.
     - cron: "30 22 * * 1-5"
   workflow_dispatch: {}
 
@@ -36,8 +38,21 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Fetch market data (charts, fundamentals, news)
-        run: python fetch_data.py --workers 8
+      - name: ET date (cache key)
+        id: etdate
+        run: echo "d=$(TZ=America/New_York date +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore daily cache (fundamentals, news)
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/fund
+            data/news
+          key: finsight-${{ steps.etdate.outputs.d }}
+          restore-keys: finsight-
+
+      - name: Fetch market data (charts fresh, fundamentals/news cached per day)
+        run: python fetch_data.py --live --workers 8 --min-ok 500
 
       - name: Build single-file site
         run: python build_site.py

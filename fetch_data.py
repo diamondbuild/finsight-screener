@@ -8,7 +8,7 @@ P/E, dividend yield, profit margin, ROE, revenue growth) via the Yahoo
 quoteSummary crumb flow, applies the "oversold now / strong long term"
 screener (with a P/E gate for stocks), and writes data.json for the site.
 
-Usage:  py fetch_data.py [--workers N] [--no-cache]
+Usage:  py fetch_data.py [--workers N] [--no-cache] [--live] [--min-ok N]
 """
 import csv
 import json
@@ -73,7 +73,9 @@ def fetch_chart(sym: str, retries: int = 4):
     ysym = yahoo_symbol(sym)
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ysym}?range=2y&interval=1d"
     cache = os.path.join(RAW_DIR, ysym.replace("^", "_") + ".json")
-    if os.path.exists(cache) and _cache_fresh(cache) and "--no-cache" not in sys.argv:
+    # --live bypasses the raw chart cache (used by the CI intraday runs so the
+    # latest price is always fresh); fundamentals/news stay cache-friendly.
+    if os.path.exists(cache) and _cache_fresh(cache) and "--no-cache" not in sys.argv and "--live" not in sys.argv:
         try:
             with open(cache, "r", encoding="utf-8") as f:
                 return json.load(f)
@@ -557,6 +559,18 @@ def main():
         "tickers": stock_records,
         "etfs": etf_records,
     }
+    # CI safety valve: if too many symbols failed (e.g. Yahoo throttling the
+    # runner's IP during a high-frequency run), refuse to write data.json and
+    # exit non-zero so the workflow keeps the last good deployed site.
+    min_ok = 0
+    for i, a in enumerate(sys.argv):
+        if a == "--min-ok" and i + 1 < len(sys.argv):
+            min_ok = int(sys.argv[i + 1])
+    if min_ok and len(records) < min_ok:
+        print(f"GUARD: only {len(records)} symbols fetched, below --min-ok {min_ok}; "
+              f"not writing data.json")
+        sys.exit(2)
+
     out_path = os.path.join(BASE, "data.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
