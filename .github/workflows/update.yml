@@ -61,6 +61,7 @@ jobs:
         run: |
           mkdir _site
           cp index.html _site/
+          cp daymark.html _site/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

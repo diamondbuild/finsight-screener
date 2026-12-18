@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daymark — Portfolio &amp; Opportunities</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --border:#e3e6ea; --text:#1c2733;
+  --muted:#68737f; --accent:#2563eb; --green:#16a34a; --red:#dc2626;
+  --amber:#d97706; --chip:#eef2f7;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:20}
+.logo{font:700 18px Georgia,serif;letter-spacing:.2px}
+.logo b{color:var(--accent)}
+.tag{color:var(--muted);font-size:12px}
+.mkt-status{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.mstat{background:var(--chip);border-radius:8px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.mstat b{font-weight:600}
+.green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)}
+.nav{display:flex;gap:4px;padding:8px 18px 0;background:var(--panel);border-bottom:1px solid var(--border)}
+.nav-item{padding:8px 14px;font-size:13px;color:var(--muted);border:1px solid transparent;
+  border-bottom:none;border-radius:8px 8px 0 0;cursor:default}
+.nav-item.active{color:var(--text);background:var(--bg);border-color:var(--border);font-weight:600}
+a.nav-item:hover{text-decoration:none;color:var(--text)}
+main{max-width:1280px;margin:0 auto;padding:18px}
+section.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;
+  padding:16px 18px;margin-bottom:18px}
+h2{margin:0 0 4px;font-size:16px}
+.sub{color:var(--muted);font-size:12px;margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{background:var(--chip);border-radius:10px;padding:8px 14px;min-width:120px}
+.chip .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.chip .val{font-size:17px;font-weight:650;margin-top:2px}
+.chip .sub2{font-size:12px;margin-top:1px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel);
+  font-size:12px;cursor:pointer;color:var(--muted)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);
+  text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:#fafbfc}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sym{font-weight:700;white-space:nowrap}
+.nm{color:var(--muted);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;min-width:18px;text-align:center;border-radius:5px;padding:1px 5px;
+  font-size:11px;font-weight:700;margin-right:3px}
+.badge.O{background:#fef3c7;color:#92400e}
+.badge.S{background:#dcfce7;color:#166534}
+.badge.T{background:#dbeafe;color:#1e40af}
+.badge.F{background:#f3e8ff;color:#6b21a8}
+.badge.etf{background:var(--chip);color:var(--muted);font-weight:600}
+.news-link{display:block;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.bar{background:var(--chip);border-radius:4px;height:8px;width:110px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.lockcard{max-width:460px;margin:8px auto 4px;text-align:center;padding:26px 20px}
+.lockcard .icon{font-size:34px}
+.lockcard input{width:100%;padding:10px 12px;margin:14px 0 10px;border:1px solid var(--border);
+  border-radius:8px;font-size:14px}
+.lockcard input:focus{outline:2px solid var(--accent);border-color:transparent}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 22px;
+  font-size:14px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--panel);color:var(--muted);border:1px solid var(--border);font-weight:400;
+  padding:6px 14px;font-size:12px}
+.err{color:var(--red);font-size:13px;min-height:18px;margin-top:6px}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+.port-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.port-head h2{margin:0}
+.mono{font-variant-numeric:tabular-nums}
+.dim{color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:6px 18px 26px;line-height:1.6}
+.setup{max-width:640px;margin:0 auto;font-size:13px;color:var(--muted);line-height:1.7}
+.setup code{background:var(--chip);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--text)}
+@media (max-width:760px){
+  .mkt-status{display:none}
+  td,th{padding:6px 5px}
+  .news-link{max-width:140px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">Day<b>mark</b></div>
+  <div class="tag">Portfolio &amp; Opportunities — powered by FinSight</div>
+  <div class="mkt-status" id="mktStatus"></div>
+</header>
+
+<nav class="nav">
+  <div class="nav-item active">Dashboard</div>
+  <a class="nav-item" href="index.html">FinSight Screener &#8599;</a>
+</nav>
+
+<main>
+  <div class="chips" id="mktChips"></div>
+
+  <!-- ============================ PORTFOLIO ============================ -->
+  <section class="panel" id="portfolioPanel">
+    <div class="port-head">
+      <h2>&#128188; Portfolio</h2>
+      <span class="sub dim" id="portUpdated"></span>
+      <span style="margin-left:auto"><button class="btn ghost" id="lockBtn" style="display:none">&#128274; Lock</button></span>
+    </div>
+
+    <!-- locked / setup states -->
+    <div id="lockState">
+      <div class="lockcard" id="passCard" style="display:none">
+        <div class="icon">&#128274;</div>
+        <div class="sub" style="margin:6px 0 0">Your holdings are stored encrypted in the public repo.<br>Enter your passphrase to unlock this section.</div>
+        <input type="password" id="passInput" autocomplete="current-password" placeholder="Passphrase">
+        <button class="btn" id="unlockBtn">Unlock</button>
+        <div class="err" id="passErr"></div>
+        <div class="note">PBKDF2-SHA256 (310k iterations) + AES-256-GCM, decrypted locally in your browser. The passphrase never leaves this page.</div>
+      </div>
+      <div class="lockcard" id="setupCard" style="display:none">
+        <div class="icon">&#128203;</div>
+        <div class="setup">
+          <b>No holdings file yet.</b> To set up your private portfolio section, run on your PC, inside the
+          <code>finsight_screener</code> folder:<br><br>
+          <code>python tools/update_holdings.py</code><br><br>
+          It will ask for your positions and a passphrase, encrypt everything, and push the update.
+          The page picks it up automatically on the next 15-minute refresh.
+        </div>
+      </div>
+    </div>
+
+    <!-- unlocked state -->
+    <div id="portState" style="display:none">
+      <div class="chips" id="portChips"></div>
+      <div style="overflow-x:auto">
+        <table id="holdTable">
+          <thead><tr>
+            <th>Symbol</th><th class="num">Shares</th><th class="num">Cost/sh</th>
+            <th class="num">Price</th><th class="num">Day&nbsp;%</th><th class="num">Value</th>
+            <th class="num">P&amp;L</th><th class="num">P&amp;L&nbsp;%</th><th>Weight</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="note" id="portNote"></div>
+    </div>
+  </section>
+
+  <!-- =========================== OPPORTUNITIES =========================== -->
+  <section class="panel">
+    <div class="port-head">
+      <h2>&#127919; Opportunities</h2>
+      <span class="sub dim">FinSight screener output &mdash; scored, filtered &amp; ranked every 15 min (market hours)</span>
+    </div>
+    <div class="sub" id="oppCounts"></div>
+    <div class="pills" id="oppPills">
+      <span class="pill active" data-f="all">All</span>
+      <span class="pill" data-f="passing">&#10003; Passing</span>
+      <span class="pill" data-f="oversold">Oversold</span>
+      <span class="pill" data-f="strong">Strong</span>
+      <span class="pill" data-f="deepvalue">Deep value</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="oppTable">
+        <thead><tr>
+          <th>Sym</th><th>Name</th><th>Sector</th><th class="num">Price</th><th class="num">Day&nbsp;%</th>
+          <th class="num">RSI</th><th class="num">vs 52w&nbsp;H</th><th class="num">P/E</th>
+          <th class="num">Score</th><th>Flags</th><th>Latest news</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Daymark &middot; prices &amp; opportunities auto-refresh every 15 minutes during US market hours via the FinSight pipeline (GitHub Actions).<br>
+  Holdings are encrypted at rest in the repo and decrypted only in your browser. This page is informational only &mdash; not investment advice.
+</footer>
+
+<script id="daymark-data" type="application/json">__DAYMARK_DATA__</script>
+<script id="holdings-enc" type="application/json">__HOLDINGS_ENC__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("daymark-data").textContent);
+const ENC  = JSON.parse(document.getElementById("holdings-enc").textContent); // null when no holdings file
+const PMAP = DATA.price_map || {};
+const SKEY = "***";
+
+const $ = id => document.getElementById(id);
+const fmt$ = v => v == null ? "&mdash;" : "$" + v.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+const fmt$$ = v => v == null ? "\u2014" : (v<0?"-$":"$") + Math.abs(v).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtPct = v => v == null ? "\u2014" : (v>=0?"+":"") + v.toFixed(2) + "%";
+const clsPct = v => v == null ? "" : (v>=0 ? "green" : "red");
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+/* ------------------------------ market chips ------------------------------ */
+function renderMarket(){
+  const m = DATA.market || {};
+  const order = [["SPY","S&P 500 ETF"],["QQQ","Nasdaq 100"],["GSPC","S&P 500"],["VIX","VIX"]];
+  $("mktStatus").innerHTML = order.filter(([k])=>m[k]).map(([k,lbl])=>{
+    const x = m[k];
+    const c = x.chg_pct>=0?"green":"red";
+    return `<span class="mstat">${esc(lbl)} <b class="mono">${x.price.toFixed(2)}</b> <span class="${c} mono">${fmtPct(x.chg_pct)}</span></span>`;
+  }).join("");
+  $("mktChips").innerHTML = order.filter(([k])=>m[k]).map(([k,lbl])=>{
+    const x = m[k]; const c = x.chg_pct>=0?"green":"red";
+    return `<div class="chip"><div class="lbl">${esc(lbl)}</div><div class="val mono">${x.price.toFixed(2)}</div><div class="sub2 ${c} mono">${fmtPct(x.chg_pct)}</div></div>`;
+  }).join("") + `<div class="chip"><div class="lbl">Data</div><div class="val" style="font-size:13px">${esc(DATA.generated)}</div><div class="sub2 dim">FinSight pipeline</div></div>`;
+}
+
+/* ----------------------------- opportunities ------------------------------ */
+const FLAG_NAME = {O:"oversold", S:"strong", T:"strong tech", F:"fundamentals"};
+let oppFilter = "all";
+function oppMatch(r, f){
+  if (f==="all") return true;
+  if (f==="passing") return r.passed;
+  if (f==="oversold") return (r.f||[]).includes("O");
+  if (f==="strong") return (r.f||[]).includes("S");
+  if (f==="deepvalue") return r.pe != null && r.pe > 0 && r.pe < 15;
+  return true;
+}
+function renderOpps(){
+  const rows = (DATA.opportunities||[]).filter(r=>oppMatch(r,oppFilter));
+  const tb = $("oppTable").querySelector("tbody");
+  tb.innerHTML = rows.map(r=>{
+    const flags = (r.f||[]).map(k=>`<span class="badge ${k}" title="${FLAG_NAME[k]||k}">${k}</span>`).join("")
+      + (r.etf ? '<span class="badge etf">ETF</span>' : "");
+    const news = r.news ? `<a class="news-link" href="${esc(r.news_link||"#")}" target="_blank" rel="noopener" title="${esc(r.news)}">${esc(r.news)}</a>` : '<span class="dim">&mdash;</span>';
+    return `<tr>
+      <td class="sym">${esc(r.s)}</td>
+      <td class="nm" title="${esc(r.n)}">${esc(r.n)}</td>
+      <td class="dim" style="font-size:12px">${esc(r.sec||"")}</td>
+      <td class="num mono">${fmt$(r.p)}</td>
+      <td class="num mono ${clsPct(r.d)}">${fmtPct(r.d)}</td>
+      <td class="num mono ${r.r!=null&&r.r<30?"amber":""}">${r.r!=null?r.r.toFixed(1):"\u2014"}</td>
+      <td class="num mono ${clsPct(r.dd)}">${r.dd!=null?r.dd.toFixed(1)+"%":"\u2014"}</td>
+      <td class="num mono">${r.pe!=null?r.pe.toFixed(1):"\u2014"}</td>
+      <td class="num mono"><b>${r.sc!=null?r.sc.toFixed(0):"\u2014"}</b></td>
+      <td>${flags}</td>
+      <td>${news}</td>
+    </tr>`;
+  }).join("");
+  $("oppCounts").textContent = rows.length + " shown";
+}
+$("oppPills").addEventListener("click", e=>{
+  const p = e.target.closest(".pill"); if(!p) return;
+  document.querySelectorAll("#oppPills .pill").forEach(x=>x.classList.remove("active"));
+  p.classList.add("active"); oppFilter = p.dataset.f; renderOpps();
+});
+
+/* -------------------------------- portfolio ------------------------------- */
+function quote(sym){ return PMAP[sym] || null; }
+
+function computePortfolio(h){
+  const pos = (h.positions||[]).map(p=>{
+    const q = quote(p.sym);
+    const price = q ? q[0] : null, chg = q ? q[1] : null, name = q ? q[2] : null;
+    const value = price!=null ? p.shares*price : null;
+    const costTot = p.cost!=null ? p.shares*p.cost : null;
+    const pnl = (value!=null && costTot!=null) ? value-costTot : null;
+    const pnlPct = (pnl!=null && costTot) ? pnl/costTot*100 : null;
+    let dayDelta = null;
+    if (price!=null && chg!=null && chg > -100) dayDelta = value - value/(1+chg/100);
+    return {...p, price, chg, name, value, costTot, pnl, pnlPct, dayDelta, hasQuote: price!=null};
+  });
+  const priced = pos.filter(p=>p.hasQuote && p.value!=null);
+  const totValue = priced.reduce((s,p)=>s+p.value,0) + (h.cash||0);
+  const totCost = priced.reduce((s,p)=>s+(p.costTot||0),0);
+  const totPnl = priced.reduce((s,p)=>s+(p.pnl||0),0);
+  const totDay = priced.reduce((s,p)=>s+(p.dayDelta||0),0);
+  const totDayPct = totValue>0 && totDay!=null ? totDay/(totValue-totDay)*100 : null;
+  priced.sort((a,b)=>b.value-a.value);
+  return {pos, totValue, totCost, totPnl, totDay, totDayPct, cash:h.cash||0,
+          missing: pos.filter(p=>!p.hasQuote).map(p=>p.sym)};
+}
+
+function renderPortfolio(h){
+  const c = computePortfolio(h);
+  $("lockState").style.display = "none";
+  $("portState").style.display = "";
+  $("lockBtn").style.display = "";
+  $("portUpdated").textContent = "prices as of " + DATA.generated;
+
+  const pnlCls = c.totPnl==null?"":(c.totPnl>=0?"green":"red");
+  const dayCls = c.totDay==null?"":(c.totDay>=0?"green":"red");
+  $("portChips").innerHTML = [
+    ["Market value", `<span class="mono">${fmt$(c.totValue)}</span>`, ""],
+    ["Unrealized P&L", `<span class="mono ${pnlCls}">${fmt$$(c.totPnl)}</span> <span class="mono ${pnlCls}" style="font-size:12px">${c.totCost? (c.totPnl/c.totCost*100).toFixed(2)+"%":""}</span>`, pnlCls],
+    ["Day change", `<span class="mono ${dayCls}">${fmt$$(c.totDay)}</span> <span class="mono ${dayCls}" style="font-size:12px">${c.totDayPct!=null?fmtPct(c.totDayPct):""}</span>`, dayCls],
+    ["Cost basis", `<span class="mono">${fmt$(c.totCost)}</span>`, ""],
+    ["Cash", `<span class="mono">${fmt$(c.cash)}</span>`, ""],
+  ].map(([l,v])=>`<div class="chip"><div class="lbl">${l}</div><div class="val">${v}</div></div>`).join("");
+
+  const tb = $("holdTable").querySelector("tbody");
+  tb.innerHTML = c.pos.map(p=>{
+    if (!p.hasQuote) {
+      return `<tr><td class="sym">${esc(p.sym)}</td><td class="num mono">${p.shares}</td>
+        <td class="num mono">${fmt$(p.cost)}</td><td class="num dim" colspan="4">quote unavailable</td>
+        <td class="dim" colspan="2" style="font-size:12px">add to watchlist or check symbol</td></tr>`;
+    }
+    const w = c.totValue>0 ? p.value/c.totValue*100 : 0;
+    return `<tr title="${esc(p.name||"")}">
+      <td class="sym">${esc(p.sym)}</td>
+      <td class="num mono">${p.shares.toLocaleString("en-US",{maximumFractionDigits:6})}</td>
+      <td class="num mono">${fmt$(p.cost)}</td>
+      <td class="num mono">${fmt$(p.price)}</td>
+      <td class="num mono ${clsPct(p.chg)}">${fmtPct(p.chg)}</td>
+      <td class="num mono"><b>${fmt$(p.value)}</b></td>
+      <td class="num mono ${p.pnl==null?"":(p.pnl>=0?"green":"red")}">${p.pnl==null?"\u2014":fmt$$(p.pnl)}</td>
+      <td class="num mono ${p.pnlPct==null?"":(p.pnlPct>=0?"green":"red")}">${p.pnlPct==null?"\u2014":fmtPct(p.pnlPct)}</td>
+      <td><div class="bar"><i style="width:${Math.min(100,w).toFixed(1)}%"></i></div><span class="dim" style="font-size:11px">${w.toFixed(1)}%</span></td>
+    </tr>`;
+  }).join("") + (c.cash ? `<tr><td class="sym">CASH</td><td class="num dim" colspan="6">cash balance</td><td class="num mono"><b>${fmt$(c.cash)}</b></td><td></td></tr>` : "");
+
+  const notes = [];
+  if (c.missing.length) notes.push("No quote for: " + c.missing.join(", ") + " (excluded from totals).");
+  notes.push("Prices via Yahoo Finance through the FinSight pipeline; intraday quotes refresh every 15 min during market hours.");
+  $("portNote").innerHTML = esc(notes.join(" "));
+}
+
+/* ------------------------------ unlock flow ------------------------------- */
+function b64ToBuf(b){
+  const s = atob(b); const a = new Uint8Array(s.length);
+  for (let i=0;i<s.length;i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+async function decryptHoldings(pass){
+  const salt = b64ToBuf(ENC.salt), iv = b64ToBuf(ENC.iv), ct = b64ToBuf(ENC.ct);
+  const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name:"PBKDF2", salt, iterations: ENC.iter || 310000, hash:"SHA-256"},
+    km, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv}, key, ct);
+  const obj = JSON.parse(new TextDecoder().decode(pt));
+  if (!obj || !Array.isArray(obj.positions)) throw new Error("bad schema");
+  return obj;
+}
+function loadSession(){
+  try {
+    const s = sessionStorage.getItem(SKEY);
+    if (s) return JSON.parse(s);
+  } catch(e){}
+  return null;
+}
+async function doUnlock(){
+  const pass = $("passInput").value;
+  if (!pass) { $("passErr").textContent = "Enter your passphrase."; return; }
+  const btn = $("unlockBtn");
+  btn.disabled = true; btn.textContent = "Deriving key\u2026"; $("passErr").textContent = "";
+  try {
+    const h = await decryptHoldings(pass);
+    try { sessionStorage.setItem(SKEY, JSON.stringify(h)); } catch(e){}
+    renderPortfolio(h);
+  } catch(e) {
+    $("passErr").textContent = "Wrong passphrase \u2014 try again.";
+  }
+  btn.disabled = false; btn.textContent = "Unlock";
+}
+$("unlockBtn").addEventListener("click", doUnlock);
+$("passInput").addEventListener("keydown", e=>{ if(e.key==="Enter") doUnlock(); });
+$("lockBtn").addEventListener("click", ()=>{
+  try { sessionStorage.removeItem(SKEY); } catch(e){}
+  $("portState").style.display = "none"; $("lockState").style.display = "";
+  $("lockBtn").style.display = "none"; $("passInput").value = ""; $("passErr").textContent = "";
+  $("passCard").style.display = ENC ? "" : "none";
+  $("setupCard").style.display = ENC ? "none" : "";
+});
+
+/* --------------------------------- boot ----------------------------------- */
+renderMarket();
+renderOpps();
+if (!ENC) {
+  $("lockState").style.display = "";
+  $("setupCard").style.display = "";
+} else {
+  const sess = loadSession();
+  if (sess) renderPortfolio(sess);
+  else { $("lockState").style.display = ""; $("passCard").style.display = ""; }
+}
+</script>
+</body>
+</html>

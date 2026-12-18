@@ -1,0 +1,2 @@
+# Symbols to fetch live quotes for (held positions outside the
+# FinSight universe). Managed by tools/update_holdings.py.
