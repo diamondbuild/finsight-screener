@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Update the Daymark holdings file (encrypted) and push it.
 
-Run on your PC, inside the finsight_screener folder:
+Run on your PC, from the repo folder C:/Users/joey1/finviz_screener
+(or give the full path to this script - it works from any directory):
 
     python tools/update_holdings.py            # interactive: paste positions, set passphrase
     python tools/update_holdings.py --file positions.json
