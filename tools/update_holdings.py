@@ -208,6 +208,31 @@ def git_step(*args):
         return 1, str(e)
 
 
+def dispatch_deploy():
+    """Best-effort: kick the Pages deploy workflow so the update goes live
+    immediately instead of waiting for the next scheduled run (weekdays
+    during market hours only)."""
+    import shutil
+    gh = shutil.which("gh")
+    if not gh:
+        print("NOTE: gh CLI not found on PATH - the next scheduled run")
+        print("      (weekdays 9:30-16:00 ET, every 15 min) will pick this up.")
+        return False
+    try:
+        r = subprocess.run([gh, "workflow", "run", "update.yml", "--ref", "main"],
+                           cwd=BASE, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"NOTE: deploy dispatch failed ({e}) - the next scheduled run will pick this up.")
+        return False
+    if r.returncode == 0:
+        print("deploy: workflow dispatched - changes go live in ~2 minutes")
+        return True
+    lines = (r.stderr or r.stdout or "").strip().splitlines()
+    print(f"NOTE: could not dispatch deploy ({lines[-1] if lines else r.returncode})"
+          " - the next scheduled run will pick this up.")
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser(description="Update encrypted Daymark holdings")
     ap.add_argument("--file", help="read positions from a JSON file instead of prompting")
@@ -291,8 +316,9 @@ def main():
             print(f"git push FAILED (commit is local - push later): {out}")
         else:
             print("git: pushed to origin")
+            dispatch_deploy()
 
-    print("\nDone. The Daymark page picks this up on the next 15-minute refresh:")
+    print("\nDone. Daymark page:")
     print("  https://diamondbuild.github.io/finsight-screener/daymark.html")
     print("Reminder: the passphrase is not stored anywhere. If you lose it,")
     print("re-run this tool with a new passphrase to re-encrypt your holdings.")
